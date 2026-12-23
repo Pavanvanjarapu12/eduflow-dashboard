@@ -1,148 +1,158 @@
+import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import ThemeToggle from '../common/ThemeToggle';
 import { clsx } from 'clsx';
-import { LogOut, User, Menu, X } from 'lucide-react';
-import Button from '../common/Button';
-import { useNavigate } from 'react-router-dom';
+import { Menu, X, Sun, Moon, LogOut, User, BookOpen, Users } from 'lucide-react';
 import { useState } from 'react';
+import { useTheme } from '../../context/ThemeContext';
 
 export default function Navbar() {
   const { currentUser, logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
+  const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const navigate = useNavigate();
+
+  if (!currentUser) return null;
+
+  const isStudent = currentUser.role === 'student';
+  const isProfessor = currentUser.role === 'professor';
+
+  const navLinks = isStudent ? [
+    { path: '/student/dashboard', label: 'Dashboard', icon: BookOpen },
+    { path: '/student/profile', label: 'Profile', icon: User },
+  ] : [
+    { path: '/professor/dashboard', label: 'Dashboard', icon: BookOpen },
+  ];
+
+  const handleLogout = () => {
+    logout();
+    setMobileMenuOpen(false);
+  };
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-neutral-200 dark:border-neutral-800 bg-white/80 dark:bg-neutral-950/80 backdrop-blur-lg">
-      <div className="mx-auto max-w-7xl px-4">
-        <div className="flex h-16 items-center justify-between gap-3">
-          
-          {/* LEFT: Brand */}
-          <div className="flex items-center gap-2.5 flex-shrink-0 min-w-0">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-600 text-white font-bold text-sm shadow-sm shadow-primary-500/20 flex-shrink-0">
+    <nav className="bg-white dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-700 sticky top-0 z-40 transition-colors duration-200">
+      <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-16">
+          {/* Logo */}
+          <Link to={isStudent ? '/student/dashboard' : '/professor/dashboard'} className="flex items-center gap-2">
+            <div className="bg-primary-600 text-white p-2 rounded-xl w-8 h-8 flex items-center justify-center font-bold text-xl shadow-sm">
               EF
             </div>
-            <div className="min-w-0 hidden sm:block">
-              <h1 className="text-lg font-bold text-neutral-900 dark:text-white tracking-tight truncate">
-                EduFlow Academy
-              </h1>
-              <p className="text-[10px] text-neutral-500 dark:text-neutral-400 truncate">Assignment Management System</p>
-            </div>
+            <span className="font-bold text-xl text-neutral-900 dark:text-white hidden sm:block">EduFlow</span>
+          </Link>
+
+          {/* Desktop Navigation */}
+          <div className="hidden md:flex items-center gap-6">
+            {navLinks.map(link => {
+              const Icon = link.icon;
+              const isActive = location.pathname === link.path ||
+                (link.path !== '/student/dashboard' && link.path !== '/professor/dashboard' && location.pathname.startsWith(link.path));
+              return (
+                <Link
+                  key={link.path}
+                  to={link.path}
+                  className={clsx(
+                    'flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium transition-colors',
+                    isActive
+                      ? 'bg-primary-50 dark:bg-primary-900/20 text-primary-700 dark:text-primary-300'
+                      : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800'
+                  )}
+                >
+                  <Icon className="w-4 h-4" />
+                  {link.label}
+                </Link>
+              );
+            })}
           </div>
 
-          {/* RIGHT: Actions - Desktop */}
-          <div className="hidden md:flex items-center gap-3">
-            <ThemeToggle />
-            
-            <div className="h-6 w-px bg-neutral-200 dark:bg-neutral-700" />
-            
-            {/* Profile Button - Desktop */}
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => navigate('/student/profile')}
-              className="text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800"
+          {/* Right Side - Theme Toggle & User Menu */}
+          <div className="flex items-center gap-3">
+            {/* Theme Toggle */}
+            <button
+              onClick={toggleTheme}
+              className="p-2 rounded-xl text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+              aria-label="Toggle theme"
             >
-              <User className="w-4 h-4" />
-              <span>Profile</span>
-            </Button>
+              {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+            </button>
 
-            {/* Logout Button - Desktop */}
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={logout}
-              className="text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800"
-            >
-              <LogOut className="w-4 h-4" />
-              <span>Logout</span>
-            </Button>
+            {/* User Menu */}
+            <div className="relative">
+              <button
+                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                className="flex items-center gap-2 p-2 rounded-xl hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+                aria-label="User menu"
+              >
+                <img src={currentUser.avatar} alt={currentUser.name} className="h-8 w-8 rounded-full object-cover" />
+                <span className="hidden sm:block font-medium text-neutral-900 dark:text-white">{currentUser.name}</span>
+              </button>
 
-            <div className="h-6 w-px bg-neutral-200 dark:bg-neutral-700" />
-
-            {/* User Profile Badge - Desktop */}
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-neutral-50 dark:bg-neutral-900/50 border border-neutral-200 dark:border-neutral-700">
-              <img 
-                src={currentUser.avatar} 
-                alt="" 
-                className="h-7 w-7 rounded-full object-cover ring-2 ring-primary-500/20 flex-shrink-0"
-              />
-              <div className="text-left min-w-0">
-                <p className="text-sm font-semibold text-neutral-900 dark:text-white truncate max-w-[140px]">
-                  {currentUser.name}
-                </p>
-                <p className="text-[10px] font-medium text-primary-600 dark:text-primary-400 capitalize">
-                  {currentUser.role === 'admin' ? 'Professor' : 'Student'}
-                </p>
-              </div>
+              {mobileMenuOpen && (
+                <>
+                  <div className="fixed inset-0 z-40" onClick={() => setMobileMenuOpen(false)} />
+                  <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-neutral-900 rounded-xl shadow-lg border border-neutral-200 dark:border-neutral-700 py-1 z-50 animate-slide-in">
+                    <div className="px-4 py-2 border-b border-neutral-200 dark:border-neutral-700">
+                      <p className="font-medium text-neutral-900 dark:text-white text-sm">{currentUser.name}</p>
+                      <p className="text-xs text-neutral-500 dark:text-neutral-400 capitalize">{currentUser.role}</p>
+                    </div>
+                    {isStudent && (
+                      <Link
+                        to="/student/profile"
+                        onClick={() => setMobileMenuOpen(false)}
+                        className="flex items-center gap-2 px-4 py-2 text-sm text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                      >
+                        <User className="w-4 h-4" /> Profile
+                      </Link>
+                    )}
+                    <button
+                      onClick={handleLogout}
+                      className="flex items-center gap-2 w-full px-4 py-2 text-sm text-danger-600 dark:text-danger-400 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                    >
+                      <LogOut className="w-4 h-4" /> Logout
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
-          </div>
 
-          {/* MOBILE ONLY: Hamburger Menu & Theme Toggle */}
-          <div className="md:hidden flex items-center gap-2">
-            <ThemeToggle />
-            
-            <Button
-              variant="ghost"
-              size="icon"
+            {/* Mobile Menu Button */}
+            <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800"
-              aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+              className="md:hidden p-2 rounded-xl text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+              aria-label="Toggle menu"
             >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </Button>
+              {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            </button>
           </div>
         </div>
 
-        {/* MOBILE DROPDOWN MENU */}
+        {/* Mobile Navigation */}
         {mobileMenuOpen && (
-          <div className="md:hidden animate-slide-in border-t border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 py-3">
-            <div className="flex flex-col gap-2 px-2">
-              
-              {/* User Info Header */}
-              <div className="flex items-center gap-3 px-2 py-2">
-                <img 
-                  src={currentUser.avatar} 
-                  alt="" 
-                  className="h-10 w-10 rounded-full object-cover ring-2 ring-primary-500/20 flex-shrink-0"
-                />
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-neutral-900 dark:text-white truncate">
-                    {currentUser.name}
-                  </p>
-                  <p className="text-xs font-medium text-primary-600 dark:text-primary-400 capitalize">
-                    {currentUser.role === 'admin' ? 'Professor' : 'Student'}
-                  </p>
-                </div>
-              </div>
-
-              <div className="border-t border-neutral-200 dark:border-neutral-800 my-1" />
-
-              {/* Profile Link - Mobile */}
-              <Button
-                variant="secondary"
-                className="w-full justify-start px-4 py-3 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800"
-                onClick={() => { 
-                  setMobileMenuOpen(false); 
-                  navigate('/student/profile'); 
-                }}
-              >
-                <User className="w-5 h-5 mr-3 flex-shrink-0" />
-                <span>My Profile</span>
-              </Button>
-
-              {/* Logout - Mobile */}
-              <Button
-                variant="secondary"
-                className="w-full justify-start px-4 py-3 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800"
-                onClick={() => { logout(); setMobileMenuOpen(false); }}
-              >
-                <LogOut className="w-5 h-5 mr-3 flex-shrink-0" />
-                <span>Logout</span>
-              </Button>
+          <div className="md:hidden py-4 border-t border-neutral-200 dark:border-neutral-700 animate-slide-in">
+            <div className="flex flex-col gap-2">
+              {navLinks.map(link => {
+                const Icon = link.icon;
+                const isActive = location.pathname === link.path;
+                return (
+                  <Link
+                    key={link.path}
+                    to={link.path}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={clsx(
+                      'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors',
+                      isActive
+                        ? 'bg-primary-50 dark:bg-primary-900/20 text-primary-700 dark:text-primary-300'
+                        : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800'
+                    )}
+                  >
+                    <Icon className="w-5 h-5" />
+                    {link.label}
+                  </Link>
+                );
+              })}
             </div>
           </div>
         )}
       </div>
-    </header>
+    </nav>
   );
 }

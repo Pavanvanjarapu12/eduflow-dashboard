@@ -1,17 +1,24 @@
-
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom';
 
 import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider } from './context/AuthContext';
+import { ToastProvider } from './context/ToastContext';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 
 import Navbar from './components/layout/Navbar';
 import Footer from './components/layout/Footer';
 
+// Student Components
 import StudentDashboard from './components/student/StudentDashboard';
 import StudentProfile from './components/student/StudentProfile';
-import AdminDashboard from './components/admin/AdminDashboard';
+import StudentCourseAssignments from './components/student/StudentCourseAssignments';
+import GroupsPage from './components/student/GroupsPage';
 
+// Professor Components
+import ProfessorDashboard from './components/professor/ProfessorDashboard';
+import ProfessorCourseAssignments from './components/professor/ProfessorCourseAssignment';
+
+// Auth Components
 import LoginPage from './components/auth/LoginPage';
 import SignupPage from './components/auth/SignupPage';
 
@@ -37,22 +44,25 @@ function AppRoutes() {
         />
         <Route path="dashboard" element={<StudentDashboard />} />
         <Route path="profile" element={<StudentProfile />} />
+        <Route path="courses/:courseId" element={<StudentCourseAssignments />} />
+        <Route path="groups/:courseId" element={<GroupsPage />} />
       </Route>
 
-      {/* Protected Admin Routes */}
+      {/* Protected Professor Routes */}
       <Route
-        path="/admin"
+        path="/professor"
         element={
-          <ProtectedRoute allowedRoles={['admin']}>
-            <AdminLayout />
+          <ProtectedRoute allowedRoles={['professor']}>
+            <ProfessorLayout />
           </ProtectedRoute>
         }
       >
         <Route
           index
-          element={<Navigate to="/admin/dashboard" replace />}
+          element={<Navigate to="/professor/dashboard" replace />}
         />
-        <Route path="dashboard" element={<AdminDashboard />} />
+        <Route path="dashboard" element={<ProfessorDashboard />} />
+        <Route path="courses/:courseId" element={<ProfessorCourseAssignments />} />
       </Route>
 
       {/* Redirects */}
@@ -74,7 +84,7 @@ function StudentLayout() {
   );
 }
 
-function AdminLayout() {
+function ProfessorLayout() {
   return (
     <div className="min-h-screen flex flex-col bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-50 transition-colors duration-200">
       <Navbar />
@@ -90,9 +100,11 @@ function App() {
   return (
     <ThemeProvider>
       <AuthProvider>
-        <BrowserRouter>
-          <AppRoutes />
-        </BrowserRouter>
+        <ToastProvider>
+          <BrowserRouter>
+            <AppRoutes />
+          </BrowserRouter>
+        </ToastProvider>
       </AuthProvider>
     </ThemeProvider>
   );

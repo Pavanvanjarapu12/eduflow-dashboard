@@ -1,92 +1,253 @@
-import { format } from 'date-fns';
-import { ExternalLink, Clock, CheckCircle, AlertTriangle } from 'lucide-react';
-import { clsx } from 'clsx';
 
-export default function AssignmentCard({ assignment, submission, onSubmit }) {
-  const isSubmitted = submission?.status === 'submitted';
-  const isOverdue = new Date(assignment.dueDate) < new Date() && !isSubmitted;
+import { clsx } from 'clsx';
+import { format, isBefore, isValid } from 'date-fns';
+import {
+  ExternalLink,
+  AlertCircle,
+  CheckCircle,
+  Clock,
+  Users,
+  FileText
+} from 'lucide-react';
+
+import Button from '../common/Button';
+import { useAuth } from '../../context/AuthContext';
+
+export default function AssignmentCard({
+  assignment,
+  submission,
+  onSubmit
+}) {
+  const { getStudentGroup, currentUser, allUsers } = useAuth();
+
+  // Current date and deadline
+  const now = new Date();
+  const dueDate = new Date(assignment.dueDate);
+  const validDueDate = isValid(dueDate);
+
+  const isOverdue = validDueDate && isBefore(dueDate, now);
+
+  // Current student ID
+  const studentId = currentUser?.id;
+
+  // Submission status
+  const isSubmitted = submission?.status === 'acknowledged';
+
+  // Get current student's group
+  const group =
+    assignment.submissionType === 'group' && studentId
+      ? getStudentGroup(assignment.courseId, studentId)
+      : null;
+
+  // Check group leader
+  const isGroupLeader = group?.leaderId === studentId;
+
+  // Permission to acknowledge
+  const canAcknowledge =
+    assignment.submissionType === 'individual' ||
+    (assignment.submissionType === 'group' && group && isGroupLeader);
+
+  // Student without a group
+  const showNoGroupMessage =
+    assignment.submissionType === 'group' && !group;
+
+  // Find acknowledgement name
+  const acknowledgedUser = allUsers?.find(
+    user => user.id === submission?.acknowledgedBy
+  );
+
+  const acknowledgedName =
+    acknowledgedUser?.name || submission?.acknowledgedBy || 'Group Leader';
+
+  // Safe date formatting
+  const acknowledgementDate = submission?.acknowledgedAt
+    ? new Date(submission.acknowledgedAt)
+    : null;
+
+  const validAcknowledgementDate =
+    acknowledgementDate && isValid(acknowledgementDate);
+
+  // Open group management
+  const handleViewGroups = () => {
+    window.dispatchEvent(
+      new CustomEvent('open-groups', {
+        detail: {
+          courseId: assignment.courseId
+        }
+      })
+    );
+  };
 
   return (
-    <div 
+    <div
       className={clsx(
-        'bg-white dark:bg-neutral-900 rounded-2xl p-6',
-        'border transition-all duration-200 hover:shadow-md',
-        'flex flex-col justify-between',
-        isOverdue 
-          ? 'border-warning-200 dark:border-warning-800 bg-warning-50 dark:bg-warning-900/20' 
-          : isSubmitted 
-          ? 'border-success-200 dark:border-success-800 bg-success-50 dark:bg-success-900/20' 
-          : 'border-neutral-200 dark:border-neutral-700 hover:border-neutral-300 dark:hover:border-neutral-600'
+        'bg-white dark:bg-neutral-900 rounded-2xl p-6 shadow-sm border transition-all duration-200',
+        isOverdue && !isSubmitted
+          ? 'border-red-200 dark:border-red-800 bg-red-50/50 dark:bg-red-900/10'
+          : isSubmitted
+          ? 'border-green-200 dark:border-green-800 bg-green-50/50 dark:bg-green-900/10'
+          : 'border-neutral-200 dark:border-neutral-700 hover:border-primary-300 dark:hover:border-primary-700'
       )}
     >
-      <div>
-        <div className="flex items-start justify-between gap-3 mb-3">
-          <h3 className="text-base font-semibold text-neutral-900 dark:text-white leading-snug">
-            {assignment.title}
-          </h3>
-          <span className={clsx(
-            'px-2.5 py-1 text-[11px] font-semibold rounded-full shrink-0 flex items-center gap-1',
-            isSubmitted 
-              ? 'bg-success-100 text-success-700 dark:bg-success-900/40 dark:text-success-300' 
-              : isOverdue 
-              ? 'bg-warning-100 text-warning-700 dark:bg-warning-900/40 dark:text-warning-300' 
-              : 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300'
-          )}>
-            {isSubmitted ? (
-              <> <CheckCircle className="w-3 h-3" /> Submitted </>
-            ) : isOverdue ? (
-              <> <AlertTriangle className="w-3 h-3" /> Overdue </>
-            ) : (
-              <> <Clock className="w-3 h-3" /> Pending </>
-            )}
-          </span>
-        </div>
+      <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
 
-        <p className="text-sm text-neutral-600 dark:text-neutral-400 mb-4 line-clamp-3">
-          {assignment.description}
-        </p>
+        <div className="space-y-3 flex-1 min-w-0">
 
-        <div className="space-y-2 text-xs text-neutral-500 dark:text-neutral-400 mb-6 border-t border-neutral-200 dark:border-neutral-700 pt-3">
-          <div className="flex items-center justify-between">
-            <span className="font-medium text-neutral-700 dark:text-neutral-300">Due Date:</span>
-            <span className={clsx(
-              'font-medium',
-              isOverdue ? 'text-warning-600 dark:text-warning-400' : 'text-neutral-900 dark:text-white'
-            )}>
-              {format(new Date(assignment.dueDate), 'MMM d, yyyy \'at\' h:mm a')}
+          {/* Assignment Title and Badges */}
+          <div className="flex items-center flex-wrap gap-2">
+
+            <h3 className="text-lg font-bold text-neutral-900 dark:text-white">
+              {assignment.title}
+            </h3>
+
+            <span
+              className={clsx(
+                'px-2.5 py-0.5 rounded-full text-xs font-semibold',
+                assignment.submissionType === 'group'
+                  ? 'bg-purple-50 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300'
+                  : 'bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300'
+              )}
+            >
+              {assignment.submissionType === 'group'
+                ? 'Group'
+                : 'Individual'}
             </span>
+
+            {isOverdue && !isSubmitted && (
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300 flex items-center gap-1">
+                <AlertCircle className="w-3 h-3" />
+                Overdue
+              </span>
+            )}
+
+            {isSubmitted && (
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-green-50 dark:bg-green-900/30 text-green-700 dark:text-green-300 flex items-center gap-1">
+                <CheckCircle className="w-3 h-3" />
+                Acknowledged
+              </span>
+            )}
+
           </div>
-          {isSubmitted && submission.submittedAt && (
-            <div className="flex items-center justify-between text-success-600 dark:text-success-400">
-              <span className="font-medium text-neutral-700 dark:text-neutral-300">Submitted:</span>
-              <span>{format(new Date(submission.submittedAt), 'MMM d, yyyy \'at\' h:mm a')}</span>
+
+          {/* Description */}
+          <p className="text-sm text-neutral-600 dark:text-neutral-300 line-clamp-2">
+            {assignment.description}
+          </p>
+
+          {/* OneDrive Link */}
+          {assignment.driveLink && (
+            <a
+              href={assignment.driveLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-sm text-primary-600 dark:text-primary-400 hover:underline"
+            >
+              <ExternalLink className="w-3.5 h-3.5" />
+              OneDrive Resources
+            </a>
+          )}
+
+          {/* Deadline and Group Information */}
+          <div className="flex flex-wrap items-center gap-4 text-xs text-neutral-500 dark:text-neutral-400 pt-2 border-t border-neutral-100 dark:border-neutral-800">
+
+            <span className="flex items-center gap-1">
+              <Clock className="w-3.5 h-3.5" />
+              {validDueDate
+                ? format(dueDate, 'PPpp')
+                : 'Deadline not available'}
+            </span>
+
+            {assignment.submissionType === 'group' && group && (
+              <span className="flex items-center gap-1 px-2 py-0.5 bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300 rounded-full">
+                <Users className="w-3.5 h-3.5" />
+                {group.name}
+              </span>
+            )}
+
+          </div>
+
+          {/* No Group Message */}
+          {showNoGroupMessage && (
+            <div className="p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl space-y-3">
+
+              <div className="flex items-center gap-2 text-amber-700 dark:text-amber-400">
+
+                <AlertCircle className="w-5 h-5 flex-shrink-0" />
+
+                <div>
+                  <p className="font-medium text-sm">
+                    You are not part of any group.
+                  </p>
+
+                  <p className="text-xs text-amber-600 dark:text-amber-500">
+                    Create or join a group to submit this assignment.
+                  </p>
+                </div>
+
+              </div>
+
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={handleViewGroups}
+              >
+                View Groups
+              </Button>
+
             </div>
           )}
-        </div>
-      </div>
 
-      <div className="flex items-center justify-between pt-4 border-t border-neutral-200 dark:border-neutral-700 gap-3">
-        <a
-          href={assignment.driveLink}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-xs font-medium text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300 flex items-center gap-1 transition-colors"
-        >
-          <ExternalLink className="w-3.5 h-3.5" />
-          <span>Open Drive Folder</span>
-        </a>
+          {/* Submission Confirmation Details */}
+          {isSubmitted && submission && (
+            <div className="p-3 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-xl flex items-center gap-2">
 
-        <button
-          onClick={() => onSubmit(assignment)}
-          className={clsx(
-            'text-xs font-semibold px-4 py-2 rounded-xl shadow-sm transition-all duration-200',
-            isSubmitted
-              ? 'bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-neutral-700 dark:text-neutral-300'
-              : 'bg-primary-600 hover:bg-primary-700 active:bg-primary-800 text-white shadow-primary-500/10'
+              <CheckCircle className="w-5 h-5 text-green-600 dark:text-green-400 flex-shrink-0" />
+
+              <div className="text-sm">
+
+                <p className="font-medium text-green-700 dark:text-green-400">
+                  Acknowledged Successfully
+                </p>
+
+                <p className="text-xs text-green-600 dark:text-green-500">
+
+                  {assignment.submissionType === 'group'
+                    ? `Acknowledged by ${acknowledgedName}`
+                    : 'Your submission has been acknowledged'}
+
+                  {validAcknowledgementDate &&
+                    ` on ${format(acknowledgementDate, 'PPpp')}`}
+
+                </p>
+
+              </div>
+
+            </div>
           )}
-        >
-          {isSubmitted ? 'Resubmit / Update' : 'Submit Assignment'}
-        </button>
+
+          {/* Individual / Group Leader Submit Button */}
+          {!isSubmitted && canAcknowledge && (
+            <Button
+              variant="primary"
+              className="w-full mt-2"
+              onClick={() => onSubmit(assignment)}
+            >
+              <FileText className="w-4 h-4 mr-2" />
+              Yes, I have submitted
+            </Button>
+          )}
+
+          {/* Non-Leader Message */}
+          {assignment.submissionType === 'group' &&
+            group &&
+            !isGroupLeader &&
+            !isSubmitted && (
+              <div className="text-center text-sm text-neutral-500 dark:text-neutral-400 pt-2">
+                Waiting for group leader to acknowledge submission.
+              </div>
+            )}
+
+        </div>
       </div>
     </div>
   );

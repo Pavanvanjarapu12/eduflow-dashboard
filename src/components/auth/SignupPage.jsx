@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import Button from '../common/Button';
 import Input from '../common/Input';
 import { clsx } from 'clsx';
+import { BookOpen, GraduationCap } from 'lucide-react';
 
 export default function SignupPage() {
   const { register } = useAuth();
@@ -40,11 +41,11 @@ export default function SignupPage() {
         email: formData.email.trim(),
         role: selectedRole,
       });
-      
+
       setSuccess(`Account created! Welcome, ${newUser.name}`);
-      
+
       setTimeout(() => {
-        navigate(selectedRole === 'admin' ? '/admin/dashboard' : '/student/dashboard');
+        navigate(selectedRole === 'professor' ? '/professor/dashboard' : '/student/dashboard');
       }, 1500);
     } catch (err) {
       setError(err.message);
@@ -70,7 +71,7 @@ export default function SignupPage() {
               I want to register as a...
             </label>
             <div className="grid grid-cols-2 gap-3">
-              {['student', 'admin'].map(role => (
+              {['student', 'professor'].map(role => (
                 <button
                   key={role}
                   type="button"
@@ -92,9 +93,9 @@ export default function SignupPage() {
                       : 'bg-purple-50 dark:bg-purple-900/20 text-purple-600 dark:text-purple-400'
                   )}>
                     {role === 'student' ? (
-                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 14l9-5-9-5-9 5 9 5z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" /></svg>
+                      <GraduationCap className="w-5 h-5" />
                     ) : (
-                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
+                      <BookOpen className="w-5 h-5" />
                     )}
                   </div>
                   <div>
@@ -138,7 +139,7 @@ export default function SignupPage() {
             )}
 
             <Button type="submit" variant="primary" className="w-full" size="lg" disabled={success}>
-              {success ? 'Account Created! Redirecting...' : `Create ${selectedRole === 'admin' ? 'Professor' : 'Student'} Account`}
+              {success ? 'Account Created! Redirecting...' : `Create ${selectedRole === 'professor' ? 'Professor' : 'Student'} Account`}
             </Button>
           </form>
 

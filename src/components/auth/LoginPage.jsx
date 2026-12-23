@@ -1,19 +1,19 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext';  // <-- Get allUsers from here
+import { useNavigate, useLocation } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 import Button from '../common/Button';
 import Input from '../common/Input';
 import { clsx } from 'clsx';
-// REMOVE: import { SEEDED_USERS } from '../../data/mockData';
+import { BookOpen, GraduationCap } from 'lucide-react';
 
 export default function LoginPage() {
-  const { login, allUsers } = useAuth();  // <-- Use allUsers from context
+  const { login, allUsers } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [selectedRole, setSelectedRole] = useState('student');
   const [selectedUser, setSelectedUser] = useState('');
   const [error, setError] = useState('');
 
-  // Use allUsers from context instead of static import
   const usersForRole = allUsers.filter(u => u.role === selectedRole);
 
   const handleLogin = (e) => {
@@ -25,9 +25,12 @@ export default function LoginPage() {
     const user = allUsers.find(u => u.id === selectedUser);
     if (user) {
       login(user);
-      navigate(user.role === 'admin' ? '/admin/dashboard' : '/student/dashboard');
+      const from = location.state?.from?.pathname || (user.role === 'professor' ? '/professor/dashboard' : '/student/dashboard');
+      navigate(from, { replace: true });
     }
   };
+
+  const from = location.state?.from?.pathname || '/';
 
   return (
     <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 flex items-center justify-center p-4">
@@ -48,7 +51,7 @@ export default function LoginPage() {
               I am a...
             </label>
             <div className="grid grid-cols-2 gap-3">
-              {['student', 'admin'].map(role => (
+              {['student', 'professor'].map(role => (
                 <button
                   key={role}
                   type="button"
@@ -70,9 +73,9 @@ export default function LoginPage() {
                       : 'bg-purple-50 dark:bg-purple-900/20 text-purple-600 dark:text-purple-400'
                   )}>
                     {role === 'student' ? (
-                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 14l9-5-9-5-9 5 9 5z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" /></svg>
+                      <GraduationCap className="w-5 h-5" />
                     ) : (
-                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
+                      <BookOpen className="w-5 h-5" />
                     )}
                   </div>
                   <div>
@@ -127,7 +130,7 @@ export default function LoginPage() {
 
           <form onSubmit={handleLogin}>
             <Button type="submit" variant="primary" className="w-full" size="lg">
-              Sign In as {selectedRole === 'admin' ? 'Professor' : 'Student'}
+              Sign In as {selectedRole === 'professor' ? 'Professor' : 'Student'}
             </Button>
           </form>
 
